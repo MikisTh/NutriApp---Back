@@ -1,0 +1,64 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Paciente {
+  id        Int       @id @default(autoincrement())
+  nome      String
+  email     String?   @unique
+  idade     Int?
+  peso      Float?
+  altura    Float?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  registros RegistroAlimentar[]
+  dietas    Dieta[]
+}
+
+model RegistroAlimentar {
+  id         Int      @id @default(autoincrement())
+  paciente   Paciente @relation(fields: [pacienteId], references: [id])
+  pacienteId Int
+  data       DateTime @default(now())
+  refeicao   String
+  alimento   String
+  kcal       Float
+  observacao String?
+}
+
+model Dieta {
+  id         Int      @id @default(autoincrement())
+  paciente   Paciente @relation(fields: [pacienteId], references: [id])
+  pacienteId Int
+  titulo     String
+  descricao  String?
+  inicio     DateTime?
+  termino    DateTime?
+  cardapios  Cardapio[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Cardapio {
+  id        Int      @id @default(autoincrement())
+  dieta     Dieta    @relation(fields: [dietaId], references: [id])
+  dietaId   Int
+  diaSemana String
+  refeicoes Json
+  lista     ListaCompras?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ListaCompras {
+  id         Int      @id @default(autoincrement())
+  cardapio   Cardapio @relation(fields: [cardapioId], references: [id])
+  cardapioId Int
+  itens      Json
+  createdAt  DateTime @default(now())
+}
