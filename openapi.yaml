@@ -1,0 +1,428 @@
+openapi: 3.0.3
+info:
+  title: API Nutrição
+  description: API para Pacientes, Dietas, Registros Alimentares, Cardápios e Listas de Compras.
+  version: "1.0.0"
+servers:
+  - url: http://localhost:3000
+    description: Servidor Local
+
+tags:
+  - name: Autenticação
+  - name: Pacientes
+  - name: Dietas
+  - name: Registros Alimentares
+  - name: Cardápio
+  - name: Lista de Compras
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: "Erro de validação"
+        details:
+          type: array
+          items:
+            type: string
+
+    Paciente:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        nome:
+          type: string
+          example: João Silva
+        email:
+          type: string
+          example: joao@exemplo.com
+        peso:
+          type: number
+          example: 78.5
+        altura:
+          type: number
+          example: 1.75
+        dataNascimento:
+          type: string
+          format: date
+    PacienteCreate:
+      type: object
+      required: [nome, email, senha]
+      properties:
+        nome:
+          type: string
+        email:
+          type: string
+        senha:
+          type: string
+
+    Dieta:
+      type: object
+      properties:
+        id: { type: integer }
+        pacienteId: { type: integer }
+        objetivo: { type: string }
+        caloriasTotais: { type: number }
+        macros:
+          type: object
+          properties:
+            carbo:
+              type: number
+            proteina:
+              type: number
+            gordura:
+              type: number
+
+    RegistroAlimentar:
+      type: object
+      properties:
+        id: { type: integer }
+        pacienteId: { type: integer }
+        alimento: { type: string }
+        quantidade: { type: number }
+        unidade: { type: string }
+        horario: { type: string, format: date-time }
+
+    Cardapio:
+      type: object
+      properties:
+        id: { type: integer }
+        pacienteId: { type: integer }
+        diaSemana: { type: string }
+        refeicoes:
+          type: object
+          example:
+            cafe: "Banana + aveia"
+            almoco: "Arroz, frango e salada"
+            jantar: "Ovo + legumes"
+
+    ListaCompras:
+      type: object
+      properties:
+        id: { type: integer }
+        pacienteId: { type: integer }
+        itens:
+          type: array
+          items:
+            type: object
+            properties:
+              item: { type: string }
+              quantidade: { type: string }
+
+paths:
+
+  /auth/login:
+    post:
+      tags: [Autenticação]
+      summary: Realiza login e retorna token JWT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, senha]
+              properties:
+                email:
+                  type: string
+                senha:
+                  type: string
+      responses:
+        "200":
+          description: Sucesso
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+        "401":
+          description: Credenciais inválidas
+
+  #############################
+  # PACIENTES
+  #############################
+
+  /pacientes:
+    post:
+      tags: [Pacientes]
+      summary: Criar novo paciente
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PacienteCreate"
+      responses:
+        "201":
+          description: Paciente criado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Paciente"
+        "400":
+          description: Erro de validação
+    get:
+      tags: [Pacientes]
+      summary: Listar pacientes
+      responses:
+        "200":
+          description: Lista retornada
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Paciente"
+
+  /pacientes/{id}:
+    get:
+      tags: [Pacientes]
+      summary: Buscar paciente por ID
+      parameters:
+        - in: path
+          required: true
+          name: id
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Paciente encontrado
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Paciente"
+        "404":
+          description: Não encontrado
+
+    put:
+      tags: [Pacientes]
+      summary: Atualizar paciente
+      parameters:
+        - in: path
+          required: true
+          name: id
+          schema: { type: integer }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Paciente"
+      responses:
+        "200": { description: Atualizado }
+
+    delete:
+      tags: [Pacientes]
+      summary: Remover paciente
+      parameters:
+        - in: path
+          required: true
+          name: id
+          schema: { type: integer }
+      responses:
+        "200": { description: Removido }
+
+  #############################
+  # DIETAS
+  #############################
+
+  /dietas:
+    post:
+      tags: [Dietas]
+      security: [{ BearerAuth: [] }]
+      summary: Criar dieta
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Dieta"
+      responses:
+        "201":
+          description: Criado
+    get:
+      tags: [Dietas]
+      security: [{ BearerAuth: [] }]
+      summary: Listar dietas
+      responses:
+        "200":
+          description: OK
+
+  /dietas/{id}:
+    get:
+      tags: [Dietas]
+      security: [{ BearerAuth: [] }]
+      summary: Dieta por ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: OK }
+
+    put:
+      tags: [Dietas]
+      security: [{ BearerAuth: [] }]
+      summary: Atualizar dieta
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: Atualizada }
+
+    delete:
+      tags: [Dietas]
+      security: [{ BearerAuth: [] }]
+      summary: Remover dieta
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200": { description: Deletada }
+
+  #############################
+  # REGISTROS ALIMENTARES
+  #############################
+
+  /registros:
+    post:
+      tags: [Registros Alimentares]
+      security: [{ BearerAuth: [] }]
+      summary: Criar registro alimentar
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegistroAlimentar"
+      responses:
+        "201": { description: Criado }
+
+    get:
+      tags: [Registros Alimentares]
+      security: [{ BearerAuth: [] }]
+      summary: Listar registros
+      responses:
+        "200": { description: OK }
+
+  /registros/{id}:
+    get:
+      tags: [Registros Alimentares]
+      security: [{ BearerAuth: [] }]
+      parameters:
+        - in: path
+          name: id
+          schema: { type: integer }
+      responses:
+        "200": { description: OK }
+
+    put:
+      tags: [Registros Alimentares]
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: Atualizado }
+
+    delete:
+      tags: [Registros Alimentares]
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: Removido }
+
+  #############################
+  # CARDÁPIO
+  #############################
+
+  /cardapios:
+    post:
+      tags: [Cardápio]
+      security: [{ BearerAuth: [] }]
+      summary: Criar cardápio
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Cardapio"
+      responses:
+        "201": { description: Criado }
+
+    get:
+      tags: [Cardápio]
+      security: [{ BearerAuth: [] }]
+      summary: Listar cardápios
+      responses:
+        "200": { description: OK }
+
+  /cardapios/{id}:
+    get:
+      tags: [Cardápio]
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+
+    put:
+      tags: [Cardápio]
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: Atualizado }
+
+    delete:
+      tags: [Cardápio]
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: Removido }
+
+  #############################
+  # LISTA DE COMPRAS
+  #############################
+
+  /compras:
+    post:
+      tags: [Lista de Compras]
+      security: [{ BearerAuth: [] }]
+      summary: Criar lista de compras
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ListaCompras"
+      responses:
+        "201": { description: Criado }
+
+    get:
+      tags: [Lista de Compras]
+      security: [{ BearerAuth: [] }]
+      summary: Listar listas
+      responses:
+        "200": { description: OK }
+
+  /compras/{id}:
+    get:
+      tags: [Lista de Compras]
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: OK }
+    put:
+      tags: [Lista de Compras]
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: Atualizado }
+    delete:
+      tags: [Lista de Compras]
+      security: [{ BearerAuth: [] }]
+      responses:
+        "200": { description: Removido }
